@@ -43,7 +43,7 @@
     return { fps: (S.frames / el).toFixed(1), calls: (S.calls / f).toFixed(0), tris: (S.tris / f).toFixed(0),
              js: (S.jsMs / f).toFixed(1), render: (S.glMs / f).toFixed(1) };
   }
-  setInterval(function () { var s = snap(); badge.textContent = s.fps + ' fps'; }, 500);
+  setInterval(function () { var s = snap(); badge.textContent = s.fps + ' fps'; if(!/[?&]fps=1/.test(location.search))badge.style.display='none'; /* fix-fps-hide */ }, 500);
   setTimeout(function () {
     var s = snap();
     window.__perfLast=s;

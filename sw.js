@@ -1,30 +1,15 @@
-// service worker — pharaoh-world-3d
-// كل شيء محلي الآن (Three.js مضمّن في vendor/) — اللعبة تعمل أوفلاين بالكامل
-// من أول تحميل، بدون أي CDN.
-const CACHE = 'pharaoh-world-3d-v6';
-const PREFIX = 'pharaoh-world-3d-';
-const CORE = ['./', './index.html', './README.md', './game.js', './style.css',
-  './manifest.json', './icon.svg', './install.js', './perf.js',
-  './vendor/three.module.js', './vendor/BufferGeometryUtils.js'];
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
-});
-self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys()
-    .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE)
-      .map((k) => caches.delete(k))))
-    .then(() => self.clients.claim()));
-});
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => {
-    if (hit) return hit;
-    return fetch(e.request).then((res) => {
-      if (res && res.ok && new URL(e.request.url).origin === self.location.origin) {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copy));
-      }
-      return res;
-    }).catch(() => caches.match('./index.html'));
-  }));
+// Service Worker — إصلاح أوفلاين 2026-12-27 (pharaoh-world-3d)
+const CACHE='pharaoh-world-3d-fix20261227-v1-1f6d91d4';
+const CORE=["./", "./index.html", "./sw.js", "./manifest.json", "./icon.svg", "./install.js", "./style.css", "./game.js", "./perf.js", "./vendor/three.module.js", "./vendor/BufferGeometryUtils.js"];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(CORE.map(u=>c.add(u)))).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('pharaoh-world-3d-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{
+ if(e.request.method!=='GET')return;
+ const url=new URL(e.request.url);
+ if(url.origin!==self.location.origin)return; // خارجي: شبكة فقط، لا نرجع HTML مكان سكريبت
+ e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(hit=>{
+   const net=fetch(e.request).then(res=>{if(res&&res.ok){const c=res.clone();caches.open(CACHE).then(k=>k.put(e.request,c))}return res}).catch(()=>null);
+   if(hit){net.catch(()=>{});return hit}
+   return net.then(res=>res||(e.request.mode==='navigate'?caches.match('./index.html'):new Response('',{status:504,statusText:'offline'})));
+ }));
 });
